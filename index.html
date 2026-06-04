@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Magic Spinner - Pure Random Answers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Roboto', sans-serif;
+            padding: 1rem;
+        }
+
+        /* Main card */
+        .spinner-card {
+            max-width: 600px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(4px);
+            border-radius: 4rem;
+            padding: 1.8rem 1.5rem 2rem;
+            box-shadow: 0 30px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+
+        .title {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FFE6B0, #FFB347);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.3rem;
+        }
+
+        .sub {
+            color: #cbd5e6;
+            font-weight: 500;
+            font-size: 0.85rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Wheel container */
+        .wheel-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            margin: 0.5rem 0 1rem;
+        }
+
+        canvas {
+            width: 100%;
+            max-width: 320px;
+            height: auto;
+            border-radius: 50%;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.5), inset 0 1px 4px rgba(255,255,255,0.2);
+            cursor: pointer;
+            transition: transform 0.05s linear;
+        }
+
+        /* Static pointer on top */
+        .pointer {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 22px solid transparent;
+            border-right: 22px solid transparent;
+            border-top: 42px solid #FFD966;
+            filter: drop-shadow(0 6px 6px rgba(0,0,0,0.3));
+            z-index: 10;
+        }
+
+        .pointer::after {
+            content: "⚡";
+            position: absolute;
+            top: -54px;
+            left: -12px;
+            font-size: 1.6rem;
+            color: #ffb347;
+            text-shadow: 0 0 3px white;
+        }
+
+        /* Result display area - only here the answer will be shown */
+        .result-area {
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 60px;
+            padding: 1rem 1.5rem;
+            margin: 1.2rem 0 1.8rem;
+            border: 1px solid rgba(255,215,130,0.4);
+        }
+
+        .result-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+            color: #FFDE9E;
+        }
+
+        .result-text {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #FFF5E6;
+            word-break: break-word;
+            text-shadow: 0 2px 5px black;
+            line-height: 1.3;
+            min-height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .result-emoji {
+            font-size: 2.2rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+
+        /* Big attractive spin button */
+        .spin-btn {
+            background: linear-gradient(110deg, #F4A261, #E76F51);
+            border: none;
+            color: white;
+            font-size: 1.7rem;
+            font-weight: bold;
+            padding: 0.9rem 1.8rem;
+            border-radius: 60px;
+            width: 85%;
+            max-width: 280px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 0 #9C3E1F;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .spin-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #9C3E1F;
+        }
+
+        .info-note {
+            font-size: 0.7rem;
+            color: #bbaacc;
+            margin-top: 1rem;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 480px) {
+            .spinner-card {
+                padding: 1.2rem;
+            }
+            .result-text {
+                font-size: 1.5rem;
+            }
+            .title {
+                font-size: 1.6rem;
+            }
+            .spin-btn {
+                font-size: 1.4rem;
+                padding: 0.7rem 1rem;
+            }
+            canvas {
+                max-width: 260px;
+            }
+            .pointer {
+                border-left: 18px solid transparent;
+                border-right: 18px solid transparent;
+                border-top: 36px solid #FFD966;
+                top: -15px;
+            }
+            .pointer::after {
+                top: -46px;
+                left: -9px;
+                font-size: 1.3rem;
+            }
+        }
+
+        /* subtle pulse animation for result */
+        @keyframes gentlePop {
+            0% { transform: scale(0.98); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .result-pop {
+            animation: gentlePop 0.25s ease-out;
+        }
+    </style>
+</head>
+<body>
+
+<div class="spinner-card">
+    <div class="title">✨ Spinner ✨</div>
+    <div class="sub"> </div>
+
+    <div class="wheel-container">
+        <canvas id="wheelCanvas" width="550" height="550" style="width:100%; height:auto; max-width:320px; aspect-ratio:1/1"></canvas>
+        <div class="pointer"></div>
+    </div>
+
+    <div class="result-area">
+        <div class="result-label"></div>
+        <div class="result-text" id="resultDisplay">
+            <span class="result-emoji">⭐</span> 
+            <span id="resultMessage">Ready to spin</span>
+        </div>
+    </div>
+
+    <button class="spin-btn" id="spinButton">
+        <span>🌀 SPIN NOW</span>
+    </button>
+    <div class="info-note"></div>
+</div>
+
+<script>
+    (function() {
+        // ---------- UNLIMITED ANSWERS (you can add as many as you want by editing this array) ----------
+        // You can add/remove answers here directly in the code as per your requirement.
+        // यहाँ आप जितने चाहें उतने answers डाल सकते हैं | हर स्पिन पर इनमें से कोई एक रैंडमली दिखेगा |
+        let spinnerOptions = [
+            "You are winner aavi garami ma tame jitya cho water table pr padeli botal nu pani piy lyo", 
+            "Ek j vaar speen thay bha", 
+            "Mission failed successfully.", 
+            "🤦 Ye kis line me aa gaye aap?", 
+            "Aapke hath me mobile se jyada laptop suit krta ha", 
+            "Intern Of The Minute 🏆", 
+            "Confidence Overloaded 😎", 
+            "Bhai Tu Rehne De", 
+            "Kya Hi Kar Liya", 
+            "Intern Ho Ya Investor?", 
+            "Professional Timepass Exper", 
+            "Aaj aapka din hai aaj aapke samne to pushpa bui juk jayega", 
+            "Aaj aap lucky hai aapko mil rahe hai 1.5 cr aabhi ghar jaye or almari se nikal lijiye", 
+            "Party: Aaj aap luchy one ho aaj aapko mil raha hai moka puri office ko samosa or pizza ki party dena ka", 
+            "Error 404: Common Sense Not Found 🤣", 
+            "Pure Office Ki Umeed Tum Par Nahi Hai", 
+            "Lucky Nahi, Bahut Lucky", 
+            "Tumhari error thund ne se asan tha don ko pakadna", 
+			"Bhagwan Bharose Project 🌈"
+        ];
+        
+        // *** IMPORTANT: Wheel will show ONLY 7 COLORFUL SEGMENTS (no text on wheel) ***
+        // These 7 colors will be used in a fixed cycle, regardless of how many answers are in the array.
+        // The randomness logic picks an answer from the array below, but the wheel spins visually with 7 segments.
+        const wheelSegmentColors = [
+            "#FF5252",  // Vibrant Red
+            "#4CAF50",  // Fresh Green
+            "#FFC107",  // Golden Amber
+            "#2196F3",  // Sky Blue
+            "#9C27B0",  // Royal Purple
+            "#FF9800",  // Orange
+            "#E91E63"   // Hot Pink
+        ];
+        const NUMBER_OF_WHEEL_SEGMENTS = 7;   // fixed 7 colored segments on the wheel (no text)
+        
+        // DOM elements
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+        const resultMsgSpan = document.getElementById('resultMessage');
+        const resultEmojiSpan = document.querySelector('.result-emoji');
+        const spinBtn = document.getElementById('spinButton');
+        const resultContainer = document.getElementById('resultDisplay');
+        
+        // Wheel animation state
+        let currentRotation = 0;          // current rotation in radians
+        let spinning = false;
+        let animationId = null;
+        let spinDuration = 1500;           // ms
+        let finalRotationTarget = 0;
+        
+        // Set canvas dimensions responsive
+        function setCanvasSize() {
+            const maxSize = Math.min(window.innerWidth * 0.7, 320);
+            canvas.style.width = `${maxSize}px`;
+            canvas.style.height = `${maxSize}px`;
+            const rect = canvas.getBoundingClientRect();
+            const displayWidth = rect.width;
+            const displayHeight = rect.height;
+            if (canvas.width !== displayWidth) {
+                canvas.width = displayWidth;
+                canvas.height = displayHeight;
+                drawWheel();
+            }
+        }
+        
+        // Draw wheel with only 7 colored segments (NO TEXT AT ALL)
+        function drawWheel() {
+            if (!ctx) return;
+            const w = canvas.width;
+            const h = canvas.height;
+            if (w === 0 || h === 0) return;
+            
+            ctx.clearRect(0, 0, w, h);
+            const segmentCount = NUMBER_OF_WHEEL_SEGMENTS;  // fixed 7 segments
+            const angleStep = (Math.PI * 2) / segmentCount;
+            const centerX = w / 2;
+            const centerY = h / 2;
+            const radius = Math.min(w, h) / 2;
+            
+            // Draw each colored segment (no text, only pure colors)
+            for (let i = 0; i < segmentCount; i++) {
+                const startAngle = i * angleStep + currentRotation;
+                const endAngle = (i + 1) * angleStep + currentRotation;
+                const color = wheelSegmentColors[i % wheelSegmentColors.length];
+                
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = color;
+                ctx.fill();
+                
+                // Add subtle border between segments
+                ctx.save();
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = "rgba(0,0,0,0.2)";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+            }
+            
+            // Draw inner circle decoration (modern sleek center)
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius * 0.12, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFF5E0";
+            ctx.shadowBlur = 6;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius * 0.07, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFB347";
+            ctx.fill();
+            
+            // Draw little shine dots (optional)
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.arc(centerX - radius*0.03, centerY - radius*0.03, radius*0.02, 0, Math.PI*2);
+            ctx.fillStyle = "rgba(255,255,200,0.7)";
+            ctx.fill();
+            
+            // reset shadow
+            ctx.shadowBlur = 0;
+        }
+        
+        // Function to get a RANDOM answer from the spinnerOptions array (unlimited)
+        // This is used when spinning ends: purely random choice from the list.
+        function getRandomAnswer() {
+            if (spinnerOptions.length === 0) return "✨ Add Answers ✨";
+            const randomIndex = Math.floor(Math.random() * spinnerOptions.length);
+            return spinnerOptions[randomIndex];
+        }
+        
+        // Update result display with random answer (no relation to wheel segment)
+        function updateResultWithRandomAnswer() {
+            const randomAns = getRandomAnswer();
+            resultMsgSpan.innerText = randomAns;
+            
+            // Dynamic emoji based on answer content (fun detail)
+            let emoji = "🎲";
+            if (randomAns.includes("🎯")) emoji = "🎯";
+            else if (randomAns.includes("🌟")) emoji = "🌟";
+            else if (randomAns.includes("💎")) emoji = "💎";
+            else if (randomAns.includes("🔥")) emoji = "🔥";
+            else if (randomAns.includes("✨")) emoji = "✨";
+            else if (randomAns.includes("🍀")) emoji = "🍀";
+            else if (randomAns.includes("⚡")) emoji = "⚡";
+            else if (randomAns.includes("💫")) emoji = "💫";
+            else if (randomAns.includes("🏆")) emoji = "🏆";
+            else if (randomAns.includes("💪")) emoji = "💪";
+            else if (randomAns.includes("🌈")) emoji = "🌈";
+            else emoji = "🎲";
+            
+            if (resultEmojiSpan) resultEmojiSpan.innerText = emoji;
+            
+            // add a little pop animation to result area
+            if (resultContainer) {
+                resultContainer.classList.add('result-pop');
+                setTimeout(() => {
+                    resultContainer.classList.remove('result-pop');
+                }, 300);
+            }
+        }
+        
+        // Spin function: wheel rotates and stops at random visual position,
+        // BUT the answer displayed is always a fresh random pick from the unlimited list.
+        function startSpin() {
+            if (spinning) return;
+            if (spinnerOptions.length === 0) {
+                resultMsgSpan.innerText = "⚠️ No answers available!";
+                return;
+            }
+            
+            spinning = true;
+            
+            // Generate random spin: full rotations + random extra angle
+            const fullSpins = Math.floor(Math.random() * 12) + 6;  // 6 to 17 full spins
+            const randomRadOffset = Math.random() * Math.PI * 2;
+            const targetDelta = (fullSpins * 2 * Math.PI) + randomRadOffset;
+            const startRotation = currentRotation;
+            finalRotationTarget = startRotation + targetDelta;
+            const startTimestamp = performance.now();
+            
+            // For live preview we can show a random changing answer while spinning (fun)
+            let intervalChange = null;
+            // change preview answer rapidly during spin for excitement
+            if (!spinning) {}
+            intervalChange = setInterval(() => {
+                if (spinning) {
+                    const previewAns = getRandomAnswer();
+                    resultMsgSpan.innerText = previewAns;
+                    let tempEmoji = "🌀";
+                    if (resultEmojiSpan) resultEmojiSpan.innerText = tempEmoji;
+                } else {
+                    clearInterval(intervalChange);
+                }
+            }, 80);
+            
+            function step(now) {
+                const elapsed = now - startTimestamp;
+                let t = Math.min(1, elapsed / spinDuration);
+                // smooth deceleration (easeOutCubic)
+                const easeOut = 1 - Math.pow(1 - t, 3);
+                const newRotation = startRotation + (targetDelta * easeOut);
+                currentRotation = newRotation % (Math.PI * 2);
+                drawWheel();
+                
+                if (t < 1) {
+                    animationId = requestAnimationFrame(step);
+                } else {
+                    // Finalize spin: set exact final rotation
+                    currentRotation = finalRotationTarget % (Math.PI * 2);
+                    drawWheel();
+                    
+                    // Stop the live preview interval
+                    if (intervalChange) clearInterval(intervalChange);
+                    
+                    // IMPORTANT: after spin, pick a completely RANDOM answer from the list
+                    // This ensures every spin gives random result irrespective of wheel segment.
+                    updateResultWithRandomAnswer();
+                    
+                    spinning = false;
+                    if (animationId) cancelAnimationFrame(animationId);
+                    animationId = null;
+                    
+                    // vibration for mobile delight (optional)
+                    if (navigator.vibrate) navigator.vibrate(50);
+                }
+            }
+            
+            animationId = requestAnimationFrame(step);
+        }
+        
+        // resize and initial draw
+        function handleResize() {
+            setCanvasSize();
+            drawWheel();
+        }
+        
+        // init all events
+        function init() {
+            setCanvasSize();
+            // random initial rotation offset (just for aesthetics)
+            currentRotation = (Math.random() * Math.PI * 2) % (Math.PI * 2);
+            drawWheel();
+            // Show a default random answer on load
+            updateResultWithRandomAnswer();
+            
+            // Event listeners
+            spinBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                startSpin();
+            });
+            
+            canvas.addEventListener('click', (e) => {
+                e.stopPropagation();
+                startSpin();
+            });
+            
+            window.addEventListener('resize', () => {
+                handleResize();
+            });
+        }
+        
+        init();
+        
+        // Note: The customization button is removed as requested.
+        // The wheel shows only 7 distinct colors (no text, no labels, no answers on it).
+        // All answers appear only in the black result box below.
+        // You can add unlimited answers by editing the 'spinnerOptions' array in the code.
+        // Example: spinnerOptions.push("Your New Answer");
+        // The spin gives a random answer every time from the array.
+        
+        // Optional: To make it super clear for users, a small console note for devs
+        console.log("✨ Spinner ready: Wheel shows 7 colors only. Random answers from your list appear below. Add unlimited answers in 'spinnerOptions' array.");
+    })();
+</script>
+</body>
+</html>
